@@ -15,6 +15,7 @@ import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.useContents
+import kotlinx.cinterop.value
 import kotlinx.cinterop.UByteVar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
