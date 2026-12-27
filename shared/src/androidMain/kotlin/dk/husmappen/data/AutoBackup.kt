@@ -17,15 +17,9 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
-import dk.husmappen.core.todayDate
 import dk.husmappen.platform.AndroidPlatform
 import dk.husmappen.shared.R
 import dk.husmappen.core.BackupSchedule
-import dk.husmappen.core.MailAttachment
-import dk.husmappen.core.Smtp
-import dk.husmappen.core.SmtpConfig
-import dk.husmappen.core.SmtpException
-import dk.husmappen.core.SmtpSecurity
 import dk.husmappen.notify.Reminders
 import java.util.concurrent.TimeUnit
 
@@ -59,38 +53,7 @@ object AutoBackup {
     }
 
     /** Sender uanset tidsplanen. Bruges af knappen «Send nu». Returnerer fejltekst eller null. */
-    fun sendNow(context: Context, store: Store): String? {
-        val s = store.data.settings
-        val password = SecretStore.load(context)
-        if (s.mailTo.isBlank()) return tr("Skriv modtagerens mailadresse først.")
-        if (s.smtpHost.isBlank()) return tr("Vælg mailudbyder eller skriv serveren først.")
-        if (s.smtpUser.isNotBlank() && password.isNullOrEmpty()) return tr("Adgangskoden mangler.")
-        val file = Backup.export(store).toFile()
-        return try {
-            val today = todayDate()
-            Smtp.send(
-                SmtpConfig(s.smtpHost, s.smtpPort, SmtpSecurity.fromCode(s.smtpSecurity), s.smtpUser, password ?: ""),
-                s.mailTo,
-                tr("Husmappen sikkerhedskopi {0}", today),
-                tr("Her er din sikkerhedskopi fra Husmappen.\n\n") +
-                    tr("Gem mailen et sikkert sted. For at gendanne: Åbn Husmappen, gå til Mere og vælg «Gendan fra sikkerhedskopi».\n\n") +
-                    tr("Filen indeholder alle dine poster, opgaver og bilag. Behandl den som private oplysninger."),
-                MailAttachment("husmappen-$today.zip", "application/zip", file),
-            )
-            store.onMain { store.updateSettings { it.copy(lastAutoBackup = System.currentTimeMillis(), autoBackupError = "", autoBackupErrorAt = 0L) } }
-            null
-        } catch (e: SmtpException) {
-            val msg = e.message ?: tr("Ukendt fejl")
-            store.onMain { store.updateSettings { it.copy(autoBackupError = msg, autoBackupErrorAt = System.currentTimeMillis()) } }
-            msg
-        } catch (e: Exception) {
-            val msg = tr("Sendingen mislykkedes ({0}).", e.message ?: e.javaClass.simpleName)
-            store.onMain { store.updateSettings { it.copy(autoBackupError = msg, autoBackupErrorAt = System.currentTimeMillis()) } }
-            msg
-        } finally {
-            file.delete()
-        }
-    }
+    fun sendNow(@Suppress("UNUSED_PARAMETER") context: Context, store: Store): String? = AutoBackupCore.sendNow(store)
 }
 
 class AutoBackupWorker(context: Context, params: WorkerParameters) : Worker(context, params) {

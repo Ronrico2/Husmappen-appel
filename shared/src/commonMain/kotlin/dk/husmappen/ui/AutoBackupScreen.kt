@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -37,10 +36,11 @@ import androidx.compose.ui.unit.dp
 import dk.husmappen.core.BackupSchedule
 import dk.husmappen.core.Dates
 import dk.husmappen.core.SmtpSecurity
-import dk.husmappen.data.AutoBackup
-import dk.husmappen.data.SecretStore
+import dk.husmappen.data.AutoBackupCore
+import dk.husmappen.platform.IoDispatcher
+import dk.husmappen.platform.MailSecret
+import dk.husmappen.platform.rescheduleAutoBackup
 import dk.husmappen.data.Store
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -68,7 +68,6 @@ private fun presets() = listOf(
 
 @Composable
 fun AutoBackupScreen(store: Store, nav: Nav) {
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val s = store.data.settings
     val c = MaterialTheme.colorScheme
@@ -85,7 +84,7 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
     var presetName by remember {
         mutableStateOf(presets().firstOrNull { it.host.isNotEmpty() && it.host == s.smtpHost }?.id ?: if (s.smtpHost.isEmpty()) null else "other")
     }
-    val hasPassword = SecretStore.has(context)
+    val hasPassword = MailSecret.has()
     val preset = presets().firstOrNull { it.id == presetName }
 
     /** Gemmer felterne. Returnerer en fejltekst, hvis noget mangler. */
@@ -96,9 +95,9 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
             if (host.isBlank()) return tr("Vælg din mailudbyder.")
             if (portNum == null || portNum !in 1..65535) return tr("Porten skal være et tal.")
             if (user.isBlank()) return tr("Skriv brugernavnet (normalt din mailadresse).")
-            if (password.isEmpty() && !SecretStore.has(context)) return tr("Skriv adgangskoden.")
+            if (password.isEmpty() && !MailSecret.has()) return tr("Skriv adgangskoden.")
         }
-        if (password.isNotEmpty()) SecretStore.save(context, password)
+        if (password.isNotEmpty()) MailSecret.save(password)
         store.updateSettings {
             it.copy(
                 autoBackup = schedule.code,
@@ -110,7 +109,7 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
             )
         }
         password = ""
-        if (!force) AutoBackup.reschedule(context, store)
+        if (!force) rescheduleAutoBackup(store)
         return null
     }
 
@@ -221,9 +220,9 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
                         busy = true
                         result = tr("Sender …")
                         scope.launch {
-                            val r = withContext(Dispatchers.IO) { AutoBackup.sendNow(context, store) }
+                            val r = withContext(IoDispatcher) { AutoBackupCore.sendNow(store) }
                             busy = false
-                            AutoBackup.reschedule(context, store)
+                            rescheduleAutoBackup(store)
                             result = r ?: tr("Sendt til {0}.", mailTo.trim())
                         }
                     }

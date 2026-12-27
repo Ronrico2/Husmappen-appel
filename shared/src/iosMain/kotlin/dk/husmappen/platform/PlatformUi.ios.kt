@@ -170,15 +170,13 @@ private fun NotOnIphone(nav: Nav, title: String, text: String) {
 }
 
 @Composable
-actual fun AutoBackupScreenPlatform(store: Store, nav: Nav) {
-    NotOnIphone(nav, tr("Automatisk sikkerhedskopi på mail"), tr("Findes endnu ikke på iPhone. Brug «Send sikkerhedskopi» under Mere i stedet."))
-}
+actual fun AutoBackupScreenPlatform(store: Store, nav: Nav) = dk.husmappen.ui.AutoBackupScreen(store, nav)
 
 @Composable
 actual fun SyncScreenPlatform(store: Store, nav: Nav) {
     NotOnIphone(nav, tr("Synkroniser med anden telefon"), tr("Findes endnu ikke på iPhone. Brug en sikkerhedskopi til at flytte data mellem telefoner."))
 }
 
-actual val hasMailBackup: Boolean = false
+actual val hasMailBackup: Boolean = true
 
 actual val hasBluetoothSync: Boolean = false

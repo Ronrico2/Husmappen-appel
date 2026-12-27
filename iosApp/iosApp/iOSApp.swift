@@ -3,10 +3,15 @@ import Shared
 
 @main
 struct iOSApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     var body: some Scene {
         WindowGroup {
             ComposeView()
                 .ignoresSafeArea(.all)
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active { MainViewControllerKt.onAppActive() }
         }
     }
 }
