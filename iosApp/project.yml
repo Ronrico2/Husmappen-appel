@@ -1,5 +1,6 @@
 name: Husmappen
 options:
+  developmentLanguage: da
   bundleIdPrefix: dk.husmappen
   deploymentTarget:
     iOS: "15.0"
