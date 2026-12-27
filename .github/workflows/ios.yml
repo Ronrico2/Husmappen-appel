@@ -47,9 +47,23 @@ jobs:
           path: build/ios/Build/Products/Debug-iphonesimulator/Husmappen.app
 
   # Bygger en signeret .ipa. Kører kun når signeringsnøglerne er lagt ind som secrets på GitHub (se IOS.md).
+  signing-check:
+    runs-on: ubuntu-latest
+    outputs:
+      has_signing: ${{ steps.c.outputs.has }}
+    env:
+      P12: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+      PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+      TEAM: ${{ secrets.IOS_TEAM_ID }}
+    steps:
+      - id: c
+        run: |
+          if [ -n "$P12" ] && [ -n "$PROFILE" ] && [ -n "$TEAM" ]; then echo "has=true" >> "$GITHUB_OUTPUT"; else echo "has=false" >> "$GITHUB_OUTPUT"; fi
+
   ipa:
     runs-on: macos-latest
-    needs: simulator
+    needs: [simulator, signing-check]
+    if: needs.signing-check.outputs.has_signing == 'true'
     env:
       HAS_SIGNING: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' && secrets.IOS_TEAM_ID != '' }}
       HAS_ASC: ${{ secrets.APP_STORE_CONNECT_KEY_ID != '' && secrets.APP_STORE_CONNECT_ISSUER_ID != '' && secrets.APP_STORE_CONNECT_KEY_P8_BASE64 != '' }}
