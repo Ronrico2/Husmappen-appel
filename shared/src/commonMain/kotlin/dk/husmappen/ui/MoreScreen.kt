@@ -63,6 +63,7 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
     val scope = rememberCoroutineScope()
     val c = MaterialTheme.colorScheme
     var editName by remember { mutableStateOf(false) }
+    var editAddress by remember { mutableStateOf(false) }
     var pendingRestore by remember { mutableStateOf<PlatformUri?>(null) }
 
     val requestNotifications = rememberNotificationPermissionRequest { granted ->
@@ -132,6 +133,12 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
                     title = tr("Husets navn"),
                     subtitle = settings.houseName.ifBlank { tr("Ikke angivet") },
                     onClick = { editName = true },
+                )
+                SettingRow(
+                    icon = Icons.Outlined.Home,
+                    title = tr("Adresse"),
+                    subtitle = settings.address.ifBlank { tr("Ikke angivet") },
+                    onClick = { editAddress = true },
                 )
                 SettingRow(
                     icon = Icons.Outlined.MeetingRoom,
@@ -232,6 +239,20 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
                 editName = false
             },
             onDismiss = { editName = false },
+        )
+    }
+
+    if (editAddress) {
+        TextPromptDialog(
+            title = tr("Adresse"),
+            label = tr("Adresse"),
+            initial = settings.address,
+            confirmText = tr("Gem"),
+            onSave = { value ->
+                store.updateSettings { it.copy(address = value.trim()) }
+                editAddress = false
+            },
+            onDismiss = { editAddress = false },
         )
     }
 

@@ -27,6 +27,7 @@ object Report {
             val w = Writer()
             val house = data.settings.houseName.ifBlank { tr("Mit hus") }
             w.text(house, w.h1)
+            if (data.settings.address.isNotBlank()) w.text(data.settings.address, w.small, gap = 4f)
             w.text(tr("Husmappen · udskrevet {0}", Dates.format(today)), w.small, gap = 14f)
 
             val rooms = Logic.allRooms(data) + ""

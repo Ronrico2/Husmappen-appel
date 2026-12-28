@@ -73,6 +73,7 @@ fun HomeScreen(store: Store, nav: Nav, pad: PaddingValues) {
     val counts = remember(data, today) { dueCounts(data, today) }
     val empty = data.items.isEmpty() && data.tasks.isEmpty()
     val houseName = data.settings.houseName
+    val address = data.settings.address
     val shown = attention.take(5)
 
     LazyColumn(
@@ -87,7 +88,7 @@ fun HomeScreen(store: Store, nav: Nav, pad: PaddingValues) {
         item {
             HeroCard(
                 title = if (houseName.isBlank()) "Husmappen" else houseName,
-                subtitle = Dates.greeting(currentHour()) + " · " + Dates.format(today),
+                subtitle = if (address.isBlank()) Dates.greeting(currentHour()) + " · " + Dates.format(today) else address + "\n" + Dates.greeting(currentHour()) + " · " + Dates.format(today),
                 waiting = attention.size,
                 items = data.items.size,
                 rooms = Logic.allRooms(data).size,

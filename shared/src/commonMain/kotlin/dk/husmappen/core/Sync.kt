@@ -36,7 +36,7 @@ object Sync {
 
     /** Det der sendes til en anden telefon: poster, opgaver, rum, husnavn og sletninger. */
     fun shareable(d: AppData): AppData = AppData(
-        settings = Settings(houseName = d.settings.houseName, rooms = d.settings.rooms),
+        settings = Settings(houseName = d.settings.houseName, address = d.settings.address, rooms = d.settings.rooms),
         items = d.items,
         tasks = d.tasks,
         deleted = d.deleted,
@@ -109,7 +109,7 @@ object Sync {
             if (k.isNotEmpty() && k !in rooms) rooms[k] = r
         }
         val houseName = local.settings.houseName.ifBlank { remote.settings.houseName }
-        val settings = local.settings.copy(houseName = houseName, rooms = rooms.values.toList())
+        val settings = local.settings.copy(houseName = houseName, address = local.settings.address.ifBlank { remote.settings.address }, rooms = rooms.values.toList())
 
         val stats = MergeStats(
             itemsAdded = items.added,

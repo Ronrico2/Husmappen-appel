@@ -45,6 +45,7 @@ object Serialization {
 
     private fun settingsMap(s: Settings) = linkedMapOf<String, Any?>(
         "houseName" to s.houseName,
+        "address" to s.address,
         "rooms" to s.rooms,
         "reminders" to s.reminders,
         "onboarded" to s.onboarded,
@@ -69,6 +70,7 @@ object Serialization {
         val rooms = if (m.containsKey("rooms")) m["rooms"].asList().mapNotNull { it as? String } else DefaultRooms
         return Settings(
             houseName = m.str("houseName"),
+            address = m.str("address"),
             rooms = rooms,
             reminders = m.bool("reminders"),
             onboarded = m.bool("onboarded"),

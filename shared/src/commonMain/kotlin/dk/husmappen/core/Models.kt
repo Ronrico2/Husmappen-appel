@@ -72,6 +72,8 @@ data class Task(
 
 data class Settings(
     val houseName: String = "",
+    /** Husets adresse. Vises øverst på forsiden. */
+    val address: String = "",
     val rooms: List<String> = DefaultRooms,
     val reminders: Boolean = false,
     val onboarded: Boolean = false,

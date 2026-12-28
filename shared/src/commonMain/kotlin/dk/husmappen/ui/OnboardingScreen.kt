@@ -41,6 +41,7 @@ import dk.husmappen.platform.rememberNotificationPermissionRequest
 fun OnboardingScreen(store: Store) {
     val c = MaterialTheme.colorScheme
     var houseName by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
     var reminders by remember { mutableStateOf(true) }
     val selection = rememberSelection(store)
 
@@ -69,6 +70,7 @@ fun OnboardingScreen(store: Store) {
         Feature(Icons.Outlined.Notifications, tr("Påmindelser om det vigtige"), tr("Få besked før en opgave forfalder eller en garanti udløber."))
 
         HusField(value = houseName, onValueChange = { houseName = it }, label = tr("Hvad hedder huset? (valgfrit)"))
+        HusField(value = address, onValueChange = { address = it }, label = tr("Husets adresse (valgfrit)"))
 
         Text(tr("Opgaver du vil have påmindelser om"), style = MaterialTheme.typography.titleMedium)
         SuggestionPicker(selection)
@@ -88,7 +90,7 @@ fun OnboardingScreen(store: Store) {
         Button(
             onClick = {
                 store.addSuggested(selection.chosen())
-                store.updateSettings { it.copy(onboarded = true, houseName = houseName.trim(), reminders = reminders) }
+                store.updateSettings { it.copy(onboarded = true, houseName = houseName.trim(), address = address.trim(), reminders = reminders) }
             },
             modifier = Modifier.fillMaxWidth().height(52.dp),
         ) { Text(tr("Kom i gang")) }
