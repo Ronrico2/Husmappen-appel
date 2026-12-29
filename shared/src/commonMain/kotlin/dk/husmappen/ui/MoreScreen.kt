@@ -130,6 +130,14 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
             HusCard(Modifier.fillMaxWidth()) {
                 SettingRow(
                     icon = Icons.Outlined.Home,
+                    title = tr("Mine huse"),
+                    subtitle = dk.husmappen.core.Houses.all(store.data).let { hs ->
+                        if (hs.size == 1) tr("Tilføj flere huse, fx et sommerhus") else hs.joinToString(", ") { dk.husmappen.core.Houses.label(it) }
+                    },
+                    onClick = { nav.push(Route.Houses) },
+                )
+                SettingRow(
+                    icon = Icons.Outlined.Home,
                     title = tr("Husets navn"),
                     subtitle = settings.houseName.ifBlank { tr("Ikke angivet") },
                     onClick = { editName = true },
@@ -164,6 +172,15 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
                     checked = settings.reminders,
                     onChange = { on ->
                         store.updateSettings { it.copy(reminders = on) }
+                        if (on && !hasNotificationPermission()) requestNotifications()
+                    },
+                )
+                if (store.data.others.isNotEmpty()) SwitchRow(
+                    title = tr("Besked om opgaver i andre huse"),
+                    subtitle = tr("Også når du ser et andet hus"),
+                    checked = settings.notifyOtherHouses && settings.reminders,
+                    onChange = { on ->
+                        store.updateSettings { it.copy(notifyOtherHouses = on, reminders = if (on) true else it.reminders) }
                         if (on && !hasNotificationPermission()) requestNotifications()
                     },
                 )
@@ -260,7 +277,7 @@ fun MoreScreen(store: Store, nav: Nav, pad: PaddingValues) {
     if (restoreUri != null) {
         ConfirmDialog(
             title = tr("Gendan sikkerhedskopi?"),
-            text = tr("Alt det nuværende indhold i appen erstattes af indholdet i sikkerhedskopien."),
+            text = tr("Alt det nuværende indhold i appen, også alle huse, erstattes af indholdet i sikkerhedskopien."),
             confirmText = tr("Gendan"),
             destructive = true,
             onConfirm = {

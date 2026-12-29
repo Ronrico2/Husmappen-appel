@@ -92,6 +92,7 @@ sealed interface Route {
     data object AutoBackup : Route
     data object Sync : Route
     data object Language : Route
+    data object Houses : Route
 }
 
 class Nav(
@@ -227,6 +228,7 @@ private fun OverlayScreen(route: Route, store: Store, nav: Nav) {
         Route.AutoBackup -> AutoBackupScreenPlatform(store, nav)
         Route.Sync -> SyncScreenPlatform(store, nav)
         Route.Language -> LanguageScreen(store, nav)
+        Route.Houses -> HousesScreen(store, nav)
     }
 }
 

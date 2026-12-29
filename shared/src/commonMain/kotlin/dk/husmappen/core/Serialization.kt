@@ -21,7 +21,42 @@ object Serialization {
         "items" to d.items.map { itemMap(it) },
         "tasks" to d.tasks.map { taskMap(it) },
         "deleted" to d.deleted.map { linkedMapOf("id" to it.id, "at" to it.at) },
+        "houseId" to d.houseId,
+        "order" to d.houseOrder,
+        "others" to d.others.map { houseMap(it) },
     )
+
+    private fun tombMap(t: Tombstone) = linkedMapOf<String, Any?>("id" to t.id, "at" to t.at)
+
+    private fun houseMap(h: House) = linkedMapOf<String, Any?>(
+        "id" to h.id,
+        "name" to h.name,
+        "address" to h.address,
+        "rooms" to h.rooms,
+        "items" to h.items.map { itemMap(it) },
+        "tasks" to h.tasks.map { taskMap(it) },
+        "deleted" to h.deleted.map { tombMap(it) },
+    )
+
+    private fun tombsFrom(v: Any?): List<Tombstone> = v.asList().mapNotNull {
+        val t = it.asObj()
+        val id = t.str("id")
+        if (id.isBlank()) null else Tombstone(id, t.long("at"))
+    }
+
+    private fun houseFrom(m: Map<String, Any?>): House? {
+        val id = m.str("id")
+        if (id.isBlank()) return null
+        return House(
+            id = id,
+            name = m.str("name"),
+            address = m.str("address"),
+            rooms = if (m.containsKey("rooms")) m["rooms"].asList().mapNotNull { it as? String } else DefaultRooms,
+            items = m["items"].asList().map { itemFrom(it.asObj()) },
+            tasks = m["tasks"].asList().map { taskFrom(it.asObj()) },
+            deleted = tombsFrom(m["deleted"]),
+        )
+    }
 
     fun fromMap(m: Map<String, Any?>): AppData {
         val settings = if (m.containsKey("settings")) settingsFrom(m["settings"].asObj()) else Settings()
@@ -29,11 +64,10 @@ object Serialization {
             settings = settings,
             items = m["items"].asList().map { itemFrom(it.asObj()) },
             tasks = m["tasks"].asList().map { taskFrom(it.asObj()) },
-            deleted = m["deleted"].asList().mapNotNull {
-                val t = it.asObj()
-                val id = t.str("id")
-                if (id.isBlank()) null else Tombstone(id, t.long("at"))
-            },
+            deleted = tombsFrom(m["deleted"]),
+            houseId = m.str("houseId").ifBlank { FIRST_HOUSE_ID },
+            others = m["others"].asList().mapNotNull { houseFrom(it.asObj()) },
+            houseOrder = m["order"].asList().mapNotNull { it as? String },
         )
     }
 
@@ -64,6 +98,9 @@ object Serialization {
         "autoBackupErrorAt" to s.autoBackupErrorAt,
         "lastSync" to s.lastSync,
         "language" to s.language,
+        "notifyOtherHouses" to s.notifyOtherHouses,
+        "mailHouses" to s.mailHouses,
+        "syncHouses" to s.syncHouses,
     )
 
     private fun settingsFrom(m: Map<String, Any?>): Settings {
@@ -89,6 +126,9 @@ object Serialization {
             autoBackupErrorAt = m.long("autoBackupErrorAt"),
             lastSync = m.long("lastSync"),
             language = m.str("language"),
+            notifyOtherHouses = m.bool("notifyOtherHouses"),
+            mailHouses = if (m.containsKey("mailHouses")) m["mailHouses"].asList().mapNotNull { it as? String } else listOf(ALL_HOUSES),
+            syncHouses = if (m.containsKey("syncHouses")) m["syncHouses"].asList().mapNotNull { it as? String } else listOf(ALL_HOUSES),
         )
     }
 

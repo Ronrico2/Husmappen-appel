@@ -120,6 +120,11 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
             color = c.onSurfaceVariant,
         )
 
+        if (dk.husmappen.core.Houses.all(store.data).size > 1) {
+            SectionLabel(tr("Hvilke huse"))
+            HousePicker(store, s.mailHouses) { sel -> store.updateSettings { it.copy(mailHouses = sel) } }
+        }
+
         SectionLabel(tr("Hvor ofte"))
         HusCard(Modifier.fillMaxWidth()) {
             BackupSchedule.values().forEach { opt ->
@@ -230,7 +235,7 @@ fun AutoBackupScreen(store: Store, nav: Nav) {
             ) { Text(tr("Send nu")) }
         }
         Text(
-            tr("Mailen sendes fra din egen mailkonto. Filen indeholder alle dine poster og bilag, så vælg en modtager du stoler på. Sendes kopien ikke (fx uden net), prøver appen igen senere."),
+            tr("Mailen sendes fra din egen mailkonto. Filen indeholder posterne og bilagene i de valgte huse, så vælg en modtager du stoler på. Sendes kopien ikke (fx uden net), prøver appen igen senere."),
             style = MaterialTheme.typography.bodySmall,
             color = c.onSurfaceVariant,
         )

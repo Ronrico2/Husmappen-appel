@@ -8,6 +8,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,6 +78,8 @@ fun HomeScreen(store: Store, nav: Nav, pad: PaddingValues) {
     val houseName = data.settings.houseName
     val address = data.settings.address
     val shown = attention.take(5)
+    var switching by remember { mutableStateOf(false) }
+    val otherWaiting = remember(data, today) { waitingInOtherHouses(store) }
 
     LazyColumn(
         contentPadding = PaddingValues(
@@ -93,6 +98,8 @@ fun HomeScreen(store: Store, nav: Nav, pad: PaddingValues) {
                 items = data.items.size,
                 rooms = Logic.allRooms(data).size,
                 showStats = !empty,
+                onSwitch = { switching = true },
+                otherWaiting = otherWaiting,
             )
         }
 
@@ -134,7 +141,10 @@ fun HomeScreen(store: Store, nav: Nav, pad: PaddingValues) {
             }
         }
     }
+
+    if (switching) HouseSwitcherSheet(store, nav) { switching = false }
 }
+
 
 private fun attentionKey(a: Attention): String = when (a) {
     is TaskAttention -> "att-t-" + a.task.id
@@ -178,7 +188,7 @@ private fun BackupCard(store: Store, modifier: Modifier = Modifier) {
 // ------------------------------------------------------------------ hero
 
 @Composable
-private fun HeroCard(title: String, subtitle: String, waiting: Int, items: Int, rooms: Int, showStats: Boolean) {
+private fun HeroCard(title: String, subtitle: String, waiting: Int, items: Int, rooms: Int, showStats: Boolean, onSwitch: () -> Unit, otherWaiting: Int) {
     val c = MaterialTheme.colorScheme
     val dark = isDarkUi()
     val shape = RoundedCornerShape(28.dp)
@@ -197,7 +207,15 @@ private fun HeroCard(title: String, subtitle: String, waiting: Int, items: Int, 
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BigTitle(title, subtitle)
+        Row(Modifier.fillMaxWidth().clickable(onClick = onSwitch), verticalAlignment = Alignment.CenterVertically) {
+            BigTitle(title, subtitle, Modifier.weight(1f, fill = false))
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.Filled.KeyboardArrowDown, contentDescription = tr("Skift hus"), tint = c.primary)
+            if (otherWaiting > 0) {
+                Spacer(Modifier.width(6.dp))
+                BlinkDot(blink = true)
+            }
+        }
         if (showStats) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Kpi(tr("venter"), waiting, if (waiting > 0) c.error else c.primary, Modifier.weight(1f))

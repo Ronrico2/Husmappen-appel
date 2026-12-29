@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dk.husmappen.core.AppData
 import dk.husmappen.core.Attachment
+import dk.husmappen.core.Houses
 import dk.husmappen.core.Item
 import dk.husmappen.core.MergeStats
 import dk.husmappen.core.Serialization
@@ -124,7 +125,7 @@ class Store {
 
     /** Fjerner bilagsfiler som ingen post peger på (efter slettede poster eller afbrudte redigeringer). */
     private fun cleanOrphans() {
-        val used = data.items.flatMap { it.attachments }.map { it.file }.toSet()
+        val used = Houses.allItems(data).flatMap { it.attachments }.map { it.file }.toSet()
         try {
             for (f in fs.list(attachDir)) if (f.name !in used) fs.delete(f)
         } catch (e: Exception) {
@@ -176,6 +177,26 @@ class Store {
             .map { s -> Suggestions.toTask(s, today, Suggestions.tasks.indexOf(s).coerceAtLeast(0), now) }
         if (fresh.isNotEmpty()) update { d -> d.copy(tasks = d.tasks + fresh) }
         return fresh.size
+    }
+
+    // ---------------------------------------------------------------- huse
+
+    /** Skifter hus. Ændrer ikke på poster, så det må ikke gå gennem update(), der ville tro at posterne var slettet. */
+    private fun setHouses(next: AppData) {
+        data = next
+        persist()
+    }
+
+    fun switchHouse(id: String) = setHouses(Houses.switchTo(data, id))
+
+    /** Opretter et nyt hus og skifter til det. */
+    fun addHouse(name: String, address: String) = setHouses(Houses.add(data, name, address))
+
+    fun editHouse(id: String, name: String, address: String) = setHouses(Houses.edit(data, id, name, address))
+
+    fun removeHouse(id: String) {
+        setHouses(Houses.remove(data, id))
+        cleanOrphans()
     }
 
     // ---------------------------------------------------------------- indstillinger og rum
@@ -248,12 +269,12 @@ class Store {
     fun <T> onMain(block: () -> T): T = runOnMainBlocking(block)
 
     /** Det der må deles med en anden telefon. */
-    fun syncSnapshot(): AppData = onMain { Sync.shareable(data) }
+    fun syncSnapshot(): AppData = onMain { Sync.shareable(data, data.settings.syncHouses) }
 
     /** Fletter en anden telefons data ind. Må kaldes fra enhver tråd. */
     fun mergeRemote(remote: AppData): MergeStats = onMain {
         val now = nowMillis()
-        val result = Sync.merge(data, remote, now)
+        val result = Sync.mergeAll(data, remote, now)
         data = result.data.copy(settings = result.data.settings.copy(lastSync = now))
         persist()
         result.stats
@@ -265,13 +286,13 @@ class Store {
     }
 
     fun attachmentFile(id: String): Path? = onMain {
-        data.items.asSequence().flatMap { it.attachments.asSequence() }.firstOrNull { it.id == id }
+        Houses.allItems(data).asSequence().flatMap { it.attachments.asSequence() }.firstOrNull { it.id == id }
             ?.let { attachDir / it.file }?.takeIf { fs.exists(it) }
     }
 
     /** Gemmer et bilag modtaget fra en anden telefon. Filnavnet kommer fra vores egen, rensede post. */
     fun saveReceivedAttachment(id: String, input: Source) {
-        val att = onMain { data.items.asSequence().flatMap { it.attachments.asSequence() }.firstOrNull { it.id == id } }
+        val att = onMain { Houses.allItems(data).asSequence().flatMap { it.attachments.asSequence() }.firstOrNull { it.id == id } }
             ?: throw Exception(tr("Ukendt bilag"))
         val name = att.file
         if (name.contains('/') || name.contains('\\') || name == ".." || name == ".") throw Exception(tr("Ugyldigt filnavn"))

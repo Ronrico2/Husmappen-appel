@@ -99,17 +99,49 @@ data class Settings(
     val lastSync: Long = 0L,
     /** Valgt sprog (kode fra T.languages). Tom betyder at brugeren endnu ikke har valgt. */
     val language: String = "",
+    /** Giv også besked om opgaver i de andre huse. */
+    val notifyOtherHouses: Boolean = false,
+    /** Huse der sendes på mail ([ALL_HOUSES] = alle). */
+    val mailHouses: List<String> = listOf(ALL_HOUSES),
+    /** Huse der deles via Bluetooth ([ALL_HOUSES] = alle). */
+    val syncHouses: List<String> = listOf(ALL_HOUSES),
 )
 
 /** Mærke for en slettet post eller opgave, så sletningen kan følge med ved synkronisering. */
 data class Tombstone(val id: String, val at: Long)
+
+/**
+ * Et hus der ikke er det aktive. Det aktive hus ligger i [AppData] selv (items, tasks og husfelterne i settings),
+ * så alle skærme arbejder på det valgte hus uden at kende til de andre.
+ */
+data class House(
+    val id: String,
+    val name: String = "",
+    val address: String = "",
+    val rooms: List<String> = DefaultRooms,
+    val items: List<Item> = emptyList(),
+    val tasks: List<Task> = emptyList(),
+    val deleted: List<Tombstone> = emptyList(),
+)
 
 data class AppData(
     val settings: Settings = Settings(),
     val items: List<Item> = emptyList(),
     val tasks: List<Task> = emptyList(),
     val deleted: List<Tombstone> = emptyList(),
+    /** Id på det aktive hus. */
+    val houseId: String = FIRST_HOUSE_ID,
+    /** De øvrige huse. */
+    val others: List<House> = emptyList(),
+    /** Rækkefølgen huse vises i. Tom = det aktive først. */
+    val houseOrder: List<String> = emptyList(),
 )
+
+/** Det første hus har altid dette id, så telefoner der synkroniserer fra før flere huse fandtes, passer sammen. */
+const val FIRST_HOUSE_ID = "hus-1"
+
+/** Markør i et valg af huse: alle huse. */
+const val ALL_HOUSES = "*"
 
 fun newId(): String = randomUuid()
 

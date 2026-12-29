@@ -30,7 +30,8 @@ object AutoBackupCore {
         if (s.mailTo.isBlank()) return tr("Skriv modtagerens mailadresse først.")
         if (s.smtpHost.isBlank()) return tr("Vælg mailudbyder eller skriv serveren først.")
         if (s.smtpUser.isNotBlank() && password.isNullOrEmpty()) return tr("Adgangskoden mangler.")
-        val file = Backup.export(store)
+        if (dk.husmappen.core.Houses.pick(store.data, s.mailHouses).isEmpty()) return tr("Vælg mindst ét hus at sende.")
+        val file = Backup.export(store, s.mailHouses)
         return try {
             val today = todayDate()
             Smtp.send(

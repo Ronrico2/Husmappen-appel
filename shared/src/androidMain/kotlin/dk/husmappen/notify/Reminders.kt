@@ -78,32 +78,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
         }
         if (!data.settings.reminders || !Reminders.hasPermission(ctx)) return Result.success()
 
-        val today = todayDate()
-        val monday = today.dayOfWeek == DayOfWeek.MONDAY
-        var tasks = 0
-        var overdue = 0
-        var items = 0
-        for (a in Logic.attention(data, today, taskWindowDays = 7, itemWindowDays = 30)) {
-            when (a) {
-                is TaskAttention -> {
-                    // Forfaldne opgaver nævnes om mandagen, kommende opgaver 7, 1 og 0 dage før.
-                    if (a.days < 0) {
-                        if (monday) overdue++
-                    } else if (a.days == 7 || a.days == 1 || a.days == 0) {
-                        tasks++
-                    }
-                }
-                is ItemAttention -> {
-                    if (a.days == 30 || a.days == 7 || a.days == 0 || (a.days < 0 && monday && a.days > -30)) items++
-                }
-            }
-        }
-        if (tasks + overdue + items == 0) return Result.success()
-
-        val parts = ArrayList<String>()
-        if (overdue > 0) parts.add(if (overdue == 1) tr("1 opgave er over tid") else tr("{0} opgaver er over tid", overdue))
-        if (tasks > 0) parts.add(if (tasks == 1) tr("1 opgave forfalder snart") else tr("{0} opgaver forfalder snart", tasks))
-        if (items > 0) parts.add(if (items == 1) tr("1 garanti eller dokument udløber") else tr("{0} garantier eller dokumenter udløber", items))
+        val lines = ReminderPlan.dayLines(data, todayDate())
+        if (lines.isEmpty()) return Result.success()
 
         Reminders.ensureChannel(ctx)
         val open = PendingIntent.getActivity(
@@ -113,8 +89,8 @@ class ReminderWorker(context: Context, params: WorkerParameters) : Worker(contex
         val n = NotificationCompat.Builder(ctx, Reminders.CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Husmappen")
-            .setContentText(parts.joinToString(" · "))
-            .setStyle(NotificationCompat.BigTextStyle().bigText(parts.joinToString("\n")))
+            .setContentText(lines.joinToString(" · "))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

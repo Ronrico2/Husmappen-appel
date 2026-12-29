@@ -69,7 +69,7 @@ fun TasksScreen(store: Store, nav: Nav, pad: PaddingValues) {
         item {
             BigTitle(
                 tr("Opgaver"),
-                when {
+                houseTag(data) + when {
                     data.tasks.isEmpty() -> tr("Vedligeholdelse der skal huskes")
                     active == 0 -> tr("Alt er udført")
                     active == 1 -> tr("1 aktiv opgave")

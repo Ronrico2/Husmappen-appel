@@ -35,12 +35,44 @@ object Sync {
     const val KEEP_TOMBSTONES_MS: Long = 180L * 24 * 60 * 60 * 1000
 
     /** Det der sendes til en anden telefon: poster, opgaver, rum, husnavn og sletninger. */
-    fun shareable(d: AppData): AppData = AppData(
-        settings = Settings(houseName = d.settings.houseName, address = d.settings.address, rooms = d.settings.rooms),
-        items = d.items,
-        tasks = d.tasks,
-        deleted = d.deleted,
-    )
+    fun shareable(d: AppData, selection: List<String> = listOf(ALL_HOUSES)): AppData {
+        val v = Houses.view(d, selection)
+        return AppData(
+            settings = Settings(houseName = v.settings.houseName, address = v.settings.address, rooms = v.settings.rooms),
+            items = v.items,
+            tasks = v.tasks,
+            deleted = v.deleted,
+            houseId = v.houseId,
+            others = v.others,
+            houseOrder = v.houseOrder,
+        )
+    }
+
+    /**
+     * Fletter alle huse. Huse med samme id lægges sammen med [merge], huse vi ikke har tilføjes.
+     * Det aktive hus og indstillinger for hele appen er uændrede.
+     */
+    fun mergeAll(local: AppData, remote: AppData, nowMs: Long): MergeResult {
+        var houses = Houses.all(local)
+        var stats = MergeStats()
+        for (r in Houses.all(remote)) {
+            val i = houses.indexOfFirst { it.id == r.id }
+            if (i >= 0) {
+                val l = houses[i]
+                val res = merge(Houses.asData(l), Houses.asData(r), nowMs)
+                val d = res.data
+                houses = houses.toMutableList().also {
+                    it[i] = House(l.id, d.settings.houseName, d.settings.address, d.settings.rooms, d.items, d.tasks, d.deleted)
+                }
+                stats += res.stats
+            } else {
+                val clean = sanitized(Houses.asData(r))
+                houses = houses + House(r.id, r.name, r.address, r.rooms, clean.items, clean.tasks, r.deleted)
+                stats += MergeStats(itemsAdded = r.items.size, tasksAdded = r.tasks.size)
+            }
+        }
+        return MergeResult(Houses.compose(local, houses, local.houseId), stats)
+    }
 
     fun normalize(s: String): String = s.trim().lowercase().replace(Regex("\\s+"), " ")
 
@@ -223,5 +255,5 @@ object Sync {
 
     /** Bilag som posterne peger på, men som endnu ikke findes som fil hos denne telefon. */
     fun missingAttachments(data: AppData, hasFile: (Attachment) -> Boolean): List<Attachment> =
-        data.items.flatMap { it.attachments }.distinctBy { it.id }.filter { !hasFile(it) }
+        Houses.allItems(data).flatMap { it.attachments }.distinctBy { it.id }.filter { !hasFile(it) }
 }

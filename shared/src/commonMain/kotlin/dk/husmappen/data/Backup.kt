@@ -17,7 +17,7 @@ object Backup {
     private val fs get() = SystemFileSystem
 
     /** Samler en ZIP i den midlertidige mappe og returnerer stien. */
-    fun export(store: Store): Path {
+    fun export(store: Store, selection: List<String> = listOf(dk.husmappen.core.ALL_HOUSES)): Path {
         store.flush()
         val dir = cacheDirPath().toPath() / "exports"
         fs.createDirectories(dir)
@@ -25,8 +25,9 @@ object Backup {
         val out = dir / "husmappen-${todayDate()}.zip"
         fs.write(out) {
             val zip = Zip.Writer(this)
-            zip.add("data.json", Serialization.toJson(store.data, pretty = true).encodeToByteArray())
-            val names = store.data.items.flatMap { it.attachments }.map { it.file }.toSet()
+            val shown = dk.husmappen.core.Houses.view(store.data, selection)
+            zip.add("data.json", Serialization.toJson(shown, pretty = true).encodeToByteArray())
+            val names = dk.husmappen.core.Houses.allItems(shown).flatMap { it.attachments }.map { it.file }.toSet()
             for (name in names) {
                 val f = store.attachDir / name
                 if (!fs.exists(f)) continue

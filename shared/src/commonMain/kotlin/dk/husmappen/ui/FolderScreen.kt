@@ -58,7 +58,7 @@ fun FolderScreen(store: Store, nav: Nav, pad: PaddingValues) {
 
     Column(Modifier.fillMaxSize().padding(top = pad.calculateTopPadding())) {
         Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigTitle(tr("Mappe"), if (data.items.isEmpty()) tr("Dokumenter, udstyr og faste værdier") else tr("{0} poster", data.items.size))
+            BigTitle(tr("Mappe"), houseTag(data) + if (data.items.isEmpty()) tr("Dokumenter, udstyr og faste værdier") else tr("{0} poster", data.items.size))
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },

@@ -209,6 +209,17 @@ fun SyncScreen(store: Store, nav: Nav) {
                 OutlinedButton(onClick = { stopAll(); phase = Phase.Idle }) { Text(tr("Stop")) }
             }
             else -> {
+                val houseCount = dk.husmappen.core.Houses.all(store.data).size
+                val nothingPicked = houseCount > 1 && dk.husmappen.core.Houses.pick(store.data, store.data.settings.syncHouses).isEmpty()
+                if (houseCount > 1) {
+                    SectionLabel(tr("Hvilke huse deler du"))
+                    HousePicker(store, store.data.settings.syncHouses) { sel -> store.updateSettings { it.copy(syncHouses = sel) } }
+                    Text(
+                        tr("Den anden telefon får de huse du vælger her. Huse du ikke har, men den anden telefon deler, bliver lagt til hos dig."),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = c.onSurfaceVariant,
+                    )
+                }
                 SectionLabel(tr("Hvad skal ske"))
                 HusCard(Modifier.fillMaxWidth()) {
                     SyncMode.values().forEach { m ->
@@ -229,8 +240,8 @@ fun SyncScreen(store: Store, nav: Nav) {
 
                 SectionLabel(tr("Find en telefon"))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(onClick = { startSearch() }) { Text(if (p is Phase.Searching) tr("Søg igen") else tr("Find telefon")) }
-                    OutlinedButton(onClick = { startListening() }) { Text(tr("Vent på synkronisering")) }
+                    Button(enabled = !nothingPicked, onClick = { startSearch() }) { Text(if (p is Phase.Searching) tr("Søg igen") else tr("Find telefon")) }
+                    OutlinedButton(enabled = !nothingPicked, onClick = { startListening() }) { Text(tr("Vent på synkronisering")) }
                 }
 
                 if (p is Phase.Searching) {
