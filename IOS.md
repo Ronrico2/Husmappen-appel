@@ -10,34 +10,34 @@ Appen er nu delt i tre dele:
 
 ## Hvad virker på iPhone i denne version
 
-Mappe, opgaver, rum, forslag, overblik med diagram, neon- og lyst tema, 24 sprog, bilag (filer og kamera), deling, sikkerhedskopi som ZIP (kan gendannes på tværs af Android og iPhone), PDF-rapport og påmindelser kl. 8 (lagt 45 dage frem, hver gang du åbner appen eller gemmer noget).
+Mappe, opgaver, rum, flere huse, forslag, overblik med diagram, neon- og lyst tema, 24 sprog, bilag (filer og kamera), deling, sikkerhedskopi som ZIP (kan gendannes på tværs af Android og iPhone), sikkerhedskopi på mail, PDF-rapport og påmindelser kl. 8.
 
-Findes ikke på iPhone endnu: automatisk sikkerhedskopi på mail og Bluetooth-synkronisering. De rækker er skjult i Mere. Dele-til-Husmappen fra andre apps (share extension) er heller ikke med endnu.
+Findes ikke på iPhone endnu: Bluetooth-synkronisering (den række er skjult i Mere) og at dele ind i Husmappen fra andre apps (share extension).
 
 ## Bygge med GitHub Actions
 
 1. Tryk **Actions → Byg iPhone-app → Run workflow**.
 2. Jobbet *simulator* bygger uden signering og viser, om koden kan oversættes.
-3. Jobbet *ipa* kører først, når du har lagt signeringsnøglerne ind (herunder).
+3. Jobbet *ipa* kører først, når de fire secrets herunder er lagt ind. Det bygger en signeret `.ipa`, gemmer den under *Artifacts* og sender den til TestFlight.
 
-## Signering med betalt Apple Developer-konto
+## Signering (ingen Mac nødvendig)
 
-Gør det én gang:
+Signeringen klares af Apple med en App Store Connect API-nøgle ("cloud signing"). Du skal altså ikke lave certifikater eller provisioning profiles selv.
 
-1. På developer.apple.com → **Identifiers**: opret et App ID med bundle id `dk.husmappen` (eller skift id i `iosApp/project.yml`).
-2. **Certificates**: opret et *Apple Distribution*-certifikat (kræver en CSR fra Nøglering på en Mac, eller `openssl`) og eksportér det som `.p12` med en adgangskode.
-3. **Profiles**: opret en provisioning profile til App ID'et.
-   - *App Store* hvis appen skal på TestFlight (anbefalet, holder i 90 dage pr. build).
-   - *Ad Hoc* hvis den kun skal på dine egne registrerede telefoner (så sæt `IOS_EXPORT_METHOD` til `ad-hoc`).
-4. På GitHub → repo → **Settings → Secrets and variables → Actions**, opret:
+Det skal du have på plads hos Apple (trin for trin i vejledningen "Kom i gang med Apple"):
+
+1. Betalt Apple Developer-konto og dit **Team ID**.
+2. Et **App ID** med bundle id `dk.husmappen` (eller skift id i `iosApp/project.yml`).
+3. En **app** i App Store Connect med samme bundle id.
+4. En **API-nøgle** med rollen *Admin*.
+
+På GitHub → repo → **Settings → Secrets and variables → Actions** opretter du:
 
 | Secret | Indhold |
 |---|---|
-| `IOS_CERTIFICATE_P12_BASE64` | `.p12`-filen som base64 (`base64 -i cert.p12`) |
-| `IOS_CERTIFICATE_PASSWORD` | adgangskoden til `.p12` |
-| `IOS_PROVISIONING_PROFILE_BASE64` | `.mobileprovision` som base64 |
+| `APP_STORE_CONNECT_KEY_ID` | Key ID på API-nøglen |
+| `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID (står øverst på nøgle-siden) |
+| `APP_STORE_CONNECT_KEY_P8` | hele indholdet af `.p8`-filen, også linjerne med BEGIN og END (base64 af filen virker også) |
 | `IOS_TEAM_ID` | dit Team ID (10 tegn) |
-| `IOS_EXPORT_METHOD` | valgfri: `app-store` (standard), `ad-hoc` eller `development` |
-| `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`, `APP_STORE_CONNECT_KEY_P8_BASE64` | valgfri: en App Store Connect API-nøgle. Hvis de er sat, sendes `.ipa` automatisk til TestFlight. |
 
-Når nøglerne er der, giver hver kørsel en `.ipa` under *Artifacts*.
+Buildnummeret sættes automatisk til GitHub-kørslens nummer, så hver upload til TestFlight er gyldig.
